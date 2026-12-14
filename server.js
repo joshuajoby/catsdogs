@@ -24,7 +24,7 @@ async function getVotes() {
 
 app.get('/', async (req, res) => {
   const v = await getVotes();
-  res.send(`<h1>${TITLE}</h1><p>Vote for your favourite</p>
+  res.send(`<h1>${TITLE}</h1><p>Vote for your favourite pet</p>
 <p><a href="/vote/cats">Vote Cats</a> | <a href="/vote/dogs">Vote Dogs</a></p>
 <h2>Cats: ${v.cats} &nbsp; Dogs: ${v.dogs}</h2>
 <p>Version: ${VERSION} | Pod: ${require('os').hostname()}</p>`);
