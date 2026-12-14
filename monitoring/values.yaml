@@ -1,0 +1,50 @@
+prometheus-node-exporter:
+  hostRootFsMount:
+    enabled: false
+
+grafana:
+  adminPassword: admin123
+
+prometheus:
+  prometheusSpec:
+    scrapeInterval: 15s
+    evaluationInterval: 15s
+
+alertmanager:
+  config:
+    route:
+      receiver: ops-team
+      group_by: ["alertname"]
+      group_wait: 10s
+      group_interval: 30s
+      repeat_interval: 5m
+      routes:
+        - receiver: "null"
+          matchers:
+            - alertname = "Watchdog"
+    receivers:
+      - name: "null"
+      - name: ops-team
+        webhook_configs:
+          - url: http://alert-receiver.monitoring.svc:8080/
+            send_resolved: true
+
+additionalPrometheusRulesMap:
+  catsdogs-rules:
+    groups:
+      - name: catsdogs
+        rules:
+          - alert: CatsDogsUnavailable
+            expr: kube_deployment_status_replicas_available{deployment="catsdogs"} < 1
+            for: 30s
+            labels:
+              severity: critical
+            annotations:
+              summary: Cats vs Dogs has no available Pods
+          - alert: CatsDogsHighCPU
+            expr: rate(process_cpu_seconds_total{service="catsdogs-service"}[1m]) > 0.15
+            for: 30s
+            labels:
+              severity: warning
+            annotations:
+              summary: Cats vs Dogs Pod is using more than 0.15 CPU cores

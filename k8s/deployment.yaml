@@ -1,0 +1,61 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catsdogs
+  labels:
+    app: catsdogs
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: catsdogs
+  template:
+    metadata:
+      labels:
+        app: catsdogs
+    spec:
+      containers:
+        - name: catsdogs
+          image: joshuajob/catsdogs:v1
+          ports:
+            - containerPort: 3000
+          envFrom:
+            - configMapRef:
+                name: catsdogs-config
+                optional: true
+          env:
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: catsdogs-secret
+                  key: DB_USER
+                  optional: true
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: catsdogs-secret
+                  key: DB_PASSWORD
+                  optional: true
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 300m
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 3000
+            initialDelaySeconds: 10
+            timeoutSeconds: 3

@@ -1,0 +1,41 @@
+name: CICD
+on:
+  push:
+    branches: [main]
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+
+  publish:
+    needs: build-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          build-args: APP_VERSION=${{ github.sha }}
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/catsdogs:${{ github.sha }}
+
+  deploy:
+    needs: publish
+    runs-on: self-hosted
+    steps:
+      - run: kubectl set image deployment/catsdogs catsdogs=joshuajob/catsdogs:${{ github.sha }}
+      - run: kubectl rollout status deployment/catsdogs --timeout=180s
+      - run: kubectl get deployment catsdogs -o wide
+      - run: kubectl get pods

@@ -1,0 +1,5 @@
+replicaCount: 2
+image:
+  repository: joshuajob/catsdogs
+  tag: v1
+title: "Cats vs Dogs - Helm release 1"
